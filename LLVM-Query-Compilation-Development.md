@@ -17,26 +17,40 @@ See [https://github.com/phisiart/peloton-p3/blob/p3/src/codegen/supported-physic
 
 ## Parameterization
 
-Parameterization means leaving `ConstantValueExpression`s as parameters.
+### High-level idea
 
-For example, the plan tree of a query like `SELECT * FROM some_table WHERE some_field = 1` will have a node `ConstantValueExpression` with value `1`.
+For example, the plan tree ([`planner::AbstractPlan`](https://github.com/phisiart/peloton-p3/blob/p3/src/include/planner/abstract_plan.h)
+) of a query like `SELECT * FROM some_table WHERE some_field = 1` will have a node somewhere with the type [ConstantValueExpression](https://github.com/phisiart/peloton-p3/blob/p3/src/include/expression/constant_value_expression.h) with value `1`.
 
-Instead of compiling this query into `some_function(some_args)`, we change the query into `SELECT * FROM some_table WHERE some_field = <arg0>`, and compile it into `some_function(some_args, arg0)`.
+Instead of compiling this query into `some_function(some_args)`, we think of this query as `SELECT * FROM some_table WHERE some_field = <arg0>`, and compile it into `some_function(some_args, arg0)`.
 
 When executing, we pass in the parameter `arg0 = 1`.
 
 Now, when we have another query like `SELECT * FROM some_table WHERE some_field = 2`, we can reuse the compiled code of the previous query, and pass in a different parameter when executing it.
 
-It turns out that the generated query function takes in **only one argument**, which is a `RuntimeState`. You can set the structure of the `RuntimeState` during codegen.
+### More Specifically
 
-When executing a (compiled) query, you will prepare a `RuntimeState` and pass it in.
+It turns out that the generated query function takes in **only one argument**, which is a [`RuntimeState`](https://github.com/phisiart/peloton-p3/blob/p3/src/include/codegen/runtime_state.h). You can set the structure (what fields of what types should be in it) of the `RuntimeState` during codegen.
 
-There are functions that can codegen **load** code from a `RuntimeState`, but there aren't functions that can codegen **store** code into a `RuntimeState`.
+When executing a (compiled) query, we prepare that single argument [here](https://github.com/phisiart/peloton-p3/blob/p3/src/codegen/query.cpp) and pass it in.
 
-Luckily, there is another feature called `CompactStorage`, and you can store and load values.
+There are functionalities to generate code for [**loading fields** from a `RuntimeState`](https://github.com/phisiart/peloton-p3/blob/p3/src/include/codegen/runtime_state.h).
 
-So the plan of attack is:
+However, it is relatively hard to **store fields** into a `RuntimeState` (because the structure varies from query to query).
 
-- Add a field in the `RuntimeState` which is a pointer to a `CompactStorage` (doable).
-- Generate code in the query `init` function that stores parameters into that `CompactStorage`.
-- Modify codegen for `ConstantValueExpression` from generating constant values into loading parameters from that `CompactStorage`.
+Luckily, there is another class called [`CompactStorage`](https://github.com/phisiart/peloton-p3/blob/p3/src/include/codegen/compact_storage.h), and we can generate code to
+- setup the structure of it;
+- store values into it;
+- load values from it.
+
+### The Plan of Attack
+
+During codegen:
+- For every query, add a field in the `RuntimeState` which is a pointer to a `CompactStorage`.
+- Generate code in the query's `init` function to store parameters into that `CompactStorage`.
+- Modify [codegen for `ConstantValueExpression`](https://github.com/phisiart/peloton-p3/blob/p3/src/codegen/constant_translator.cpp) from generating constant values directly into loading parameters from that `CompactStorage`.
+
+During execution:
+- Allocate memory for that `CompactStorage`.
+- Prepare the `RuntimeState` so that it has a pointer to that `CompactStorage`.
+- Done!
