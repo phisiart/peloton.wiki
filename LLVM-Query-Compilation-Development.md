@@ -3,7 +3,7 @@
 - Install Ubuntu 16.04 LTS (we have tested 14.04 and LLVM installation failed).
 - Run `script/installation/packages.sh`.
 - Install CLion.
-- Open project in CLion, and you should have compilation succeeding.
+- Open the project in CLion, and you should have compilation succeeding.
 
 ## Caching
 
