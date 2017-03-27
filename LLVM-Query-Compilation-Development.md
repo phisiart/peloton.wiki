@@ -47,6 +47,7 @@ Luckily, there is another class called [`CompactStorage`](https://github.com/phi
 
 During codegen:
 - For every query, add a field in the `RuntimeState` which is a pointer to a `CompactStorage`.
+- Traverse the `planner::Plan` once to get all parameters, this will let you setup the structure of the `CompactStorage`.
 - Generate code in the query's `init` function to store parameters into that `CompactStorage`.
 - Generate code in the query's `plan` function so that at the beginning it loads all fields of that `CompactStorage`. You will then get a bunch of `codegen::Value`'s.
 - Modify [codegen for `ConstantValueExpression`](https://github.com/phisiart/peloton-p3/blob/p3/src/codegen/constant_translator.cpp) from generating constant values directly into returning the corresponding `codegen::Value`.
