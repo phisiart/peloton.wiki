@@ -9,6 +9,8 @@
 
 Caching achieves re-compilation avoidance. We store previously compiled queries in a { plan -> code } map.
 
+... or { SQL text -> code } (but then we can't do parameterization) or { SQLStatement -> code } (about the same workload as { plan -> code }).
+
 The key of achieving this is implement equality comparison for plans (in order to set up the map).
 
 I have looked over all the supported `AbstractExpression`s and `AbstractPlan`s. There is no mysterious field whose comparison requires deep understanding of Peloton.
