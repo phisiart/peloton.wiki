@@ -15,6 +15,8 @@ I have looked over all the supported `AbstractExpression`s and `AbstractPlan`s. 
 
 See [https://github.com/phisiart/peloton-p3/blob/p3/src/codegen/supported-physical-plans.md](https://github.com/phisiart/peloton-p3/blob/p3/src/codegen/supported-physical-plans.md).
 
+The cache could be a singleton.
+
 ## Parameterization
 
 ### High-level idea
