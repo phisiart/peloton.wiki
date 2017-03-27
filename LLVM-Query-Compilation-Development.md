@@ -58,3 +58,6 @@ During execution:
 - Allocate memory for that `CompactStorage`.
 - Prepare the `RuntimeState` so that it has a pointer to that `CompactStorage`.
 - Done!
+
+## Delete Query
+Will think about it ...
