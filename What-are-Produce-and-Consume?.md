@@ -11,7 +11,7 @@ Plan ::= TableScanPlan(table: Table)
 We define a `Produce(onResult: Tuple => ())` function for each kind of plan.
 
 ```scala
-def TableScanPlan.Produce(onResult: Tuple => ()) {
+def TableScanPlan::Produce(onResult: Tuple => ()) {
   foreach tuple in this.table {
     onResult(tuple)
   }
@@ -19,7 +19,7 @@ def TableScanPlan.Produce(onResult: Tuple => ()) {
 ```
 
 ```scala
-def FilterPlan.Produce(onResult: Tuple => ()) {
+def FilterPlan::Produce(onResult: Tuple => ()) {
   this.child.Produce((tuple: Tuple) => {
     if this.pred(tuple) {
       onResult(tuple)
@@ -29,7 +29,7 @@ def FilterPlan.Produce(onResult: Tuple => ()) {
 ```
 
 ```scala
-def JoinPlan.Produce(onResult: Tuple => ()) {
+def JoinPlan::Produce(onResult: Tuple => ()) {
   hash_table = new HashTable
 
   this.left.Produce((left_tuple: Tuple) => {
@@ -59,4 +59,18 @@ Then we call
 
 ```scala
 plan.Produce((tuple: Tuple) => print(tuple))
+```
+
+## Going to the CodeGen world
+
+```scala
+def TableScanPlan::CodeGenProduce(codeGenOnResult: TupleRef => ()) {
+  print(
+    """
+    foreach tuple in ${this.table} {
+      onResult(tuple)
+    }
+    """
+  )
+}
 ```
