@@ -58,5 +58,5 @@ plan = new FilterPlan(
 Then we call
 
 ```scala
-plan.Produce((tuple: Tuple) => print tuple)
+plan.Produce((tuple: Tuple) => print(tuple))
 ```
