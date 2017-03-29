@@ -64,11 +64,11 @@ plan.Produce((tuple: Tuple) => print(tuple))
 ## Going to the CodeGen world
 
 ```scala
-def TableScanPlan::CodeGenProduce(codeGenOnResult: TupleRef => ()) {
+def TableScanPlan::CodeGenProduce(codeGenOnResult: TupleName => ()) {
   print(
     """
-    foreach tuple in ${this.table} {
-      onResult(tuple)
+    foreach tuple_1 in ${this.table} {
+      ${codeGenOnResult("tuple_1")}
     }
     """
   )
