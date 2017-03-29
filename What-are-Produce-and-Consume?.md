@@ -46,11 +46,17 @@ def JoinPlan.Produce(onResult: Tuple => ()) {
 }
 ```
 
-And we build a plan tree like this:
+Now, for example, suppose we build a plan tree like this:
 
 ```scala
 plan = new FilterPlan(
          child: new TableScanPlan(table),
          pred: (tuple: Tuple) => tuple.key < 1
        )
+```
+
+Then we call
+
+```scala
+plan.Produce((tuple: Tuple) => print tuple)
 ```
