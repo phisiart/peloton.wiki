@@ -88,3 +88,23 @@ def FilterPlan::CodeGenProduce(codeGenonResult: TupleName => ()) {
   })
 }
 ```
+
+```scala
+plan.CodeGenProduce((tupleName: TupleName) => {
+  print(
+    """
+    print(${tupleName})
+    """
+  )
+})
+```
+
+Then our plan will generate the following code:
+
+```scala
+foreach tuple_1 in ${this.table} {
+  if (tuple_1.key < 1) {
+    print(tuple_1)
+  }
+}
+```
