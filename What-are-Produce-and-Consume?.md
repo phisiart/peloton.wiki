@@ -72,7 +72,7 @@ CodeGenPlan ::= CodeGenTableScanPlan(tableName: TableName)
                                   codeGenPred: TupleName => ExprCode)
 
               | CodeGenJoinPlan(left: CodeGenPlan, right: CodeGenPlan,
-                                codeGenCombine: (TupleName, TupleName) => TupleName)
+                                codeGenCombine: (TupleName, TupleName) => ExprCode)
 ```
 
 ```scala
