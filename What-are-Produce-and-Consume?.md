@@ -50,6 +50,7 @@ def JoinPlan.Produce(onResult: Tuple => ()) {
   this.right.Produce((right_tuple: Tuple) => {
     if hash_table.HasKey(right_tuple.key) {
       left_tuple = hash_table.Retrieve(right_tuple.key)
+
       onResult(this.combine(left_tuple, right_tuple))
     }
   })
