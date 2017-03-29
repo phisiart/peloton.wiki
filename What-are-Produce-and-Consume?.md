@@ -92,7 +92,7 @@ def FilterPlan::CodeGenProduce(codeGenOnResult: TupleName => ()) {
   this.child.CodeGenProduce((tupleName : TupleName) => {
     print(
     """
-      if (${codeGenPred(tupleName)}) {
+      if (${this.codeGenPred(tupleName)}) {
         ${codeGenOnResult(tupleName)}
       }
     """
