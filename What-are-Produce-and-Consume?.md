@@ -74,3 +74,17 @@ def TableScanPlan::CodeGenProduce(codeGenOnResult: TupleName => ()) {
   )
 }
 ```
+
+```scala
+def FilterPlan::CodeGenProduce(codeGenonResult: TupleName => ()) {
+  this.child.CodeGenProduce((tupleName : TupleName) => {
+    print(
+    """
+      if (${this.pred.CGenExpr(tupleName)}) {
+        ${codeGenonResult(tupleName)}
+      }
+    """
+    )
+  })
+}
+```
