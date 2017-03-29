@@ -1,16 +1,16 @@
 Suppose we have the following kinds of plans:
 
-```
+```scala
 Plan ::= TableScanPlan(table: Table)
 
        | FilterPlan(child: Plan, pred: Tuple => Bool)
 
-       | JoinPlan(left: Plan, right: Plan)
+       | JoinPlan(left: Plan, right: Plan, combine: (Tuple, Tuple) => Tuple)
 ```
 
 And we build a plan tree like this:
 
-```
+```scala
 plan = new FilterPlan(
          child: new TableScanPlan(table),
          pred: (tuple: Tuple) => tuple.key < 1
@@ -21,7 +21,7 @@ Then how do we execute this plan?
 
 We define a `Produce(onResult: Tuple => ())` function for each kind of plan.
 
-```
+```scala
 def TableScanPlan.Produce(onResult: Tuple => ()) {
   foreach tuple in this.table {
     onResult(tuple)
@@ -29,7 +29,7 @@ def TableScanPlan.Produce(onResult: Tuple => ()) {
 }
 ```
 
-```
+```scala
 def FilterPlan.Produce(onResult: Tuple => ()) {
   this.child.Produce((tuple: Tuple) => {
     if this.pred(tuple) {
@@ -39,11 +39,19 @@ def FilterPlan.Produce(onResult: Tuple => ()) {
 }
 ```
 
-```
+```scala
 def JoinPlan.Produce(onResult: Tuple => ()) {
   hash_table = new HashTable
-  this.left.Produce((tuple: Tuple) => {
-    
+
+  this.left.Produce((left_tuple: Tuple) => {
+    hash_table.Insert(left_tuple.key, left_tuple)
+  })
+
+  this.right.Produce((right_tuple: Tuple) => {
+    if hash_table.HasKey(right_tuple.key) {
+      left_tuple = hash_table.Retrieve(right_tuple.key)
+      onResult(this.combine(left_tuple, right_tuple))
+    }
   })
 }
 ```
