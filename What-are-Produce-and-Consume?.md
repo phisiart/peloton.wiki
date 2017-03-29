@@ -102,7 +102,7 @@ plan.CodeGenProduce((tupleName: TupleName) => {
 Then our plan will generate the following code:
 
 ```scala
-foreach tuple_1 in ${this.table} {
+foreach tuple_1 in table_1 {
   if (tuple_1.key < 1) {
     print(tuple_1)
   }
