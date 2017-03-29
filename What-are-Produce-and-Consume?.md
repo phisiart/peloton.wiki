@@ -64,10 +64,20 @@ plan.Produce((tuple: Tuple) => print(tuple))
 ## Going to the CodeGen world
 
 ```scala
+CodeGenPlan ::= CodeGenTableScanPlan(tableName: TableName)
+
+              | CodeGenFilterPlan(child: CodeGenPlan,
+                                  codeGenPred: TupleName => ExprCode)
+
+              | CodeGenJoinPlan(left: CodeGenPlan, right: CodeGenPlan,
+                                codeGenCombine: (TupleName, TupleName) => TupleName)
+```
+
+```scala
 def TableScanPlan::CodeGenProduce(codeGenOnResult: TupleName => ()) {
   print(
     """
-    foreach tuple_1 in ${this.table} {
+    foreach tuple_1 in ${this.tableName} {
       ${codeGenOnResult("tuple_1")}
     }
     """
@@ -76,17 +86,24 @@ def TableScanPlan::CodeGenProduce(codeGenOnResult: TupleName => ()) {
 ```
 
 ```scala
-def FilterPlan::CodeGenProduce(codeGenonResult: TupleName => ()) {
+def FilterPlan::CodeGenProduce(codeGenOnResult: TupleName => ()) {
   this.child.CodeGenProduce((tupleName : TupleName) => {
     print(
     """
-      if (${this.pred.CGenExpr(tupleName)}) {
-        ${codeGenonResult(tupleName)}
+      if (${codeGenPred(tupleName)}) {
+        ${codeGenOnResult(tupleName)}
       }
     """
     )
   })
 }
+```
+
+```scala
+plan = new CodeGenFilterPlan(
+         child: new CodeGenTableScanPlan("table_1"),
+         codeGenPred: (tupleName: TupleName) => "${tupleName} < 1"
+       )
 ```
 
 ```scala
