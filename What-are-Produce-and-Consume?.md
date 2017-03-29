@@ -57,7 +57,7 @@ plan = new FilterPlan(
        )
 ```
 
-Then we call
+Then we call this to execute the plan:
 
 ```scala
 plan.Produce((tuple: Tuple) => print(tuple))
