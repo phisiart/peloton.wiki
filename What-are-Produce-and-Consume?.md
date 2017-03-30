@@ -1,44 +1,84 @@
 ## Let's imagine we are still interpreting...
 
-Suppose we have the following kinds of plans:
+In order to understand the `Produce` and `Consume` functions, let's first introduce them in the context of an interpreted executor.
+
+Let's consider a simple example.
+
+Suppose we have a table, and each tuple has at least a `key` attribute. We want to print all tuples with `key < 100`.
+
+The first thing is to construct a "plan". Let's assume that in our system, we have the following kinds of plans:
 
 ```scala
-Plan ::= TableScanPlan(table: Table)
+Plan ::= TableScanPlan(table: Table)     // Return all tuples in a table.
 
-       | FilterPlan(child: Plan, pred: Tuple => Bool)
+       | FilterPlan(child: Plan,         // Filter the tuples returned by the child with a predicate.
+                    pred: Tuple => Bool)
 
-       | JoinPlan(left: Plan, right: Plan, combine: (Tuple, Tuple) => Tuple)
+       | ...                             // Some other plans are ignored here.
 ```
 
-We define a `Produce(onResult: Tuple => ())` function for each kind of plan.
+Then we can create a plan like this:
 
 ```scala
-def TableScanPlan::Produce(onResult: Tuple => ()) {
-  foreach tuple in this.table {
-    onResult(tuple)
-  }
-}
+plan = new FilterPlan(
+    new TableScanPlan(some_table),        // child
+    (tuple: Tuple) => { tuple.key < 100 } // pred
+)
 ```
 
-```scala
-def FilterPlan::Produce(onResult: Tuple => ()) {
-  this.child.Produce((tuple: Tuple) => {
-    if this.pred(tuple) {
-      onResult(tuple)
+Now how do we design our execution paradigm?
+
+Instead of the "iterator" model, let's define a `ForEach(onResult: Tuple => ())` function for each kind of plan.
+
+Inside `ForEach()`, for each tuple, the `onResult` callback function gets called once.
+
+- For `TableScanPlan`:
+
+    ```scala
+    def TableScanPlan::ForEach(onResult: Tuple => ()) = {
+      for tuple in this.table {
+        onResult(tuple)
+      }
     }
-  })
-}
+    ```
+
+- For `FilterPlan`:
+    ```scala
+    def FilterPlan::ForEach(onResult: Tuple => ()) = {
+      this.child.ForEach((tuple: Tuple) => {
+        if this.pred(tuple) {
+          onResult(tuple)
+        }
+      })
+    }
+    ```
+
+Then we call this to execute the plan:
+
+```scala
+plan.ForEach((tuple: Tuple) => print(tuple))
+```
+
+There we go! We have completed our execution.
+
+## Appendix - The (Hash-) Join Plan
+
+```scala
+Plan ::= ...
+       | JoinPlan(left: Plan,
+                  right: Plan,
+                  combine: (Tuple, Tuple) => Tuple)
 ```
 
 ```scala
-def JoinPlan::Produce(onResult: Tuple => ()) {
+def JoinPlan::ForEach(onResult: Tuple => ()) = {
   hash_table = new HashTable
 
-  this.left.Produce((left_tuple: Tuple) => {
+  this.left.ForEach((left_tuple: Tuple) => {
     hash_table.Insert(left_tuple.key, left_tuple)
   })
 
-  this.right.Produce((right_tuple: Tuple) => {
+  this.right.ForEach((right_tuple: Tuple) => {
     if hash_table.HasKey(right_tuple.key) {
       left_tuple = hash_table.Retrieve(right_tuple.key)
 
@@ -48,82 +88,73 @@ def JoinPlan::Produce(onResult: Tuple => ()) {
 }
 ```
 
-Now, for example, suppose we build a plan tree like this:
-
-```scala
-plan = new FilterPlan(
-         child: new TableScanPlan(table),
-         pred: (tuple: Tuple) => tuple.key < 1
-       )
-```
-
-Then we call this to execute the plan:
-
-```scala
-plan.Produce((tuple: Tuple) => print(tuple))
-```
-
 ## Going to the CodeGen world
 
 ```scala
-CodeGenPlan ::= CodeGenTableScanPlan(tableName: TableName)
-
-              | CodeGenFilterPlan(child: CodeGenPlan,
-                                  codeGenPred: TupleName => ExprCode)
-
-              | CodeGenJoinPlan(left: CodeGenPlan, right: CodeGenPlan,
-                                codeGenCombine: (TupleName, TupleName) => ExprCode)
+type TableName = String
+type TupleName = String
+type Code      = String
 ```
 
 ```scala
-def TableScanPlan::CodeGenProduce(codeGenOnResult: TupleName => ()) {
-  print(
-    """
-    foreach tuple_1 in ${this.tableName} {
-      ${codeGenOnResult("tuple_1")}
-    }
-    """
-  )
+Plan ::= TableScanPlan(tableName: TableName)
+
+       | FilterPlan(child:Plan,
+                    pred: TupleName => Code)
+```
+
+```scala
+def TableScanPlan::ForEach(onResult: TupleName => Code) = {
+  tuple_name = utils.NewTempTupleName() // Assume tuple_name == "tuple_1"
+
+  """
+  for ${tuple_name} in ${this.table_name} {
+    ${onResult(tuple_name)}
+  }
+  """
 }
 ```
 
 ```scala
-def FilterPlan::CodeGenProduce(codeGenOnResult: TupleName => ()) {
-  this.child.CodeGenProduce((tupleName : TupleName) => {
-    print(
+def FilterPlan::ForEach(onResult: TupleName => Code) {
+  this.child.ForEach((tuple_name : TupleName) => {
     """
-      if (${this.codeGenPred(tupleName)}) {
-        ${codeGenOnResult(tupleName)}
-      }
+    if (${this.pred(tuple_name)}) {
+      ${onResult(tuple_name)}
+    }
     """
-    )
   })
 }
 ```
 
 ```scala
-plan = new CodeGenFilterPlan(
-         child: new CodeGenTableScanPlan("table_1"),
-         codeGenPred: (tupleName: TupleName) => "${tupleName} < 1"
+plan = new FilterPlan(
+         child: ScanPlan("table_1"),
+         pred:  (tuple_name: TupleName) => "${tuple_name} < 1"
        )
 ```
 
 ```scala
-plan.CodeGenProduce((tupleName: TupleName) => {
-  print(
-    """
-    print(${tupleName})
-    """
-  )
+plan.ForEach((tuple_name: TupleName) => {
+  """
+  print(${tuple_name})
+  """
 })
 ```
 
 Then our plan will generate the following code:
 
 ```scala
-foreach tuple_1 in table_1 {
+for tuple_1 in table_1 {
   if (tuple_1.key < 1) {
     print(tuple_1)
   }
 }
+```
+
+```scala
+Plan ::= ...
+       | JoinPlan(left:    Plan,
+                  right:   Plan,
+                  combine: (TupleName, TupleName) => Code)
 ```
