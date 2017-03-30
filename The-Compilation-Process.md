@@ -39,7 +39,12 @@ ItemPointer {
   block  : oid_t,
   offset : oid_t
 }
+
 void PerformDelete(Transaction *current_txn,
                    const ItemPointer &old_location,
                    const ItemPointer &new_location);
+
+std::shared_ptr<storage::TileGroup> Manager::GetTileGroup(item_pointer.block);
+
+ItemPointer location(tile_group->GetTileGroupId(), tuple_id);
 ```
