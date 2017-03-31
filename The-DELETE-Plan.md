@@ -20,3 +20,5 @@ Plan ::= ...
   DeletePlan.children[0] is AbstractScan
   ```
 - Which is inserted after creating the `DeletePlan`, see [here](https://github.com/phisiart/peloton-p3/blob/p3/src/optimizer/simple_optimizer.cpp#L565) and [here](https://github.com/phisiart/peloton-p3/blob/p3/src/optimizer/simple_optimizer.cpp#L585)
+
+- The `predicate` in the `DeletePlan` is useless, because it is copied into the scan.
