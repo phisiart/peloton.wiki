@@ -75,13 +75,6 @@ There we go! We have completed our execution.
 ## Appendix - The (Hash-) Join Plan
 
 ```scala
-Plan ::= ...
-       | JoinPlan(left: Plan,
-                  right: Plan,
-                  combine: (Tuple, Tuple) => Tuple)
-```
-
-```scala
 class Join : Plan {
     left    : Plan
     right   : Plan
