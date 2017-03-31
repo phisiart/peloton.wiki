@@ -163,7 +163,7 @@ for tuple_1 in table_1 {
 
     ```scala
     class TableScan : Plan {
-        tableName : TableName
+        table_name : TableName
 
         def ForEach(onResult : TupleName => Code) : Code = {
             tuple_name := utils.NewTempTupleName()
