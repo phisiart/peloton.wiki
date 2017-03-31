@@ -82,20 +82,26 @@ Plan ::= ...
 ```
 
 ```scala
-def JoinPlan::ForEach(onResult: Tuple => ()) = {
-  hash_table = new HashTable
+class Join : Plan {
+    left    : Plan
+    right   : Plan
+    combine : (Tuple, Tuple) => Tuple
 
-  this.left.ForEach((left_tuple: Tuple) => {
-    hash_table.Insert(left_tuple.key, left_tuple)
-  })
+    def ForEach(onResult: Tuple => ()) = {
+        hash_table = new HashTable
 
-  this.right.ForEach((right_tuple: Tuple) => {
-    if hash_table.HasKey(right_tuple.key) {
-      left_tuple = hash_table.Retrieve(right_tuple.key)
+        this.left.ForEach((left_tuple: Tuple) => {
+            hash_table.Insert(left_tuple.key, left_tuple)
+        })
 
-      onResult(this.combine(left_tuple, right_tuple))
+        this.right.ForEach((right_tuple: Tuple) => {
+            if hash_table.HasKey(right_tuple.key) {
+                left_tuple = hash_table.Retrieve(right_tuple.key)
+
+                onResult(this.combine(left_tuple, right_tuple))
+            }
+        })
     }
-  })
 }
 ```
 
