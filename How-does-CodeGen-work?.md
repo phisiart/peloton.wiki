@@ -1,6 +1,6 @@
 ## Let's imagine we are still interpreting...
 
-In order to understand paradigm used in code generation, let's first introduce them in the context of an interpreted executor.
+In order to understand the (push-based) paradigm used in code generation, let's first introduce them in the context of an interpreted executor.
 
 Let's consider a simple example.
 
