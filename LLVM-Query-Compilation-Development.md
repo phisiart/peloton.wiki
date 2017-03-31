@@ -40,25 +40,31 @@ When executing a (compiled) query, we prepare that single argument [here](https:
 
 There are functionalities to generate code for [**loading fields** from a `RuntimeState`](https://github.com/phisiart/peloton-p3/blob/p3/src/include/codegen/runtime_state.h).
 
-However, it is relatively hard to **store fields** into a `RuntimeState` (because the structure varies from query to query).
+~~However, it is relatively hard to **store fields** into a `RuntimeState` (because the structure varies from query to query).~~
 
-Luckily, there is another class called [`CompactStorage`](https://github.com/phisiart/peloton-p3/blob/p3/src/include/codegen/compact_storage.h), and we can generate code to
-- setup the structure of it;
-- store values into it;
-- load values from it.
+~~Luckily, there is another class called [`CompactStorage`](https://github.com/phisiart/peloton-p3/blob/p3/src/include/codegen/compact_storage.h), and we can generate code to~~
+- ~~setup the structure of it;~~
+- ~~store values into it;~~
+- ~~load values from it.~~
+
+We should add fields to the `RuntimeState` [here](https://github.com/phisiart/peloton-p3/blob/p3/src/codegen/compilation_context.cpp#L23).
 
 ### The Plan of Attack
 
 During codegen:
-- For every query, add a field in the `RuntimeState` which is a pointer to a `CompactStorage`.
-- Traverse the `planner::Plan` once to get all parameters, this will let you setup the structure of the `CompactStorage`.
-- Generate code in the query's `init` function to store parameters into that `CompactStorage`.
-- Generate code in the query's `plan` function so that at the beginning it loads all fields of that `CompactStorage`. You will then get a bunch of `codegen::Value`'s.
-- Modify [codegen for `ConstantValueExpression`](https://github.com/phisiart/peloton-p3/blob/p3/src/codegen/constant_translator.cpp) from generating constant values directly into returning the corresponding loaded `codegen::Value`.
+- ~~For every query, add a field in the `RuntimeState` which is a pointer to a `CompactStorage`.~~
+- ~~Traverse the `planner::Plan` once to get all parameters, this will let you setup the structure of the `CompactStorage`.~~
+- ~~Generate code in the query's `init` function to store parameters into that `CompactStorage`.~~
+- ~~Generate code in the query's `plan` function so that at the beginning it loads all fields of that `CompactStorage`. You will then get a bunch of `codegen::Value`'s.~~
+- ~~Modify [codegen for `ConstantValueExpression`](https://github.com/phisiart/peloton-p3/blob/p3/src/codegen/constant_translator.cpp) from generating constant values directly into returning the corresponding loaded `codegen::Value`.~~
+
+- Traverse the `planner::Plan` once to get all parameters, and register these in the `RuntimeState`.
+- Modify [codegen for `ConstantValueExpression`](https://github.com/phisiart/peloton-p3/blob/p3/src/codegen/constant_translator.cpp) from generating constant values directly into loading parameters from the `RuntimeState`.
 
 During execution:
-- Allocate memory for that `CompactStorage`.
-- Prepare the `RuntimeState` so that it has a pointer to that `CompactStorage`.
+- ~Allocate memory for that `CompactStorage`.~
+- ~Prepare the `RuntimeState` so that it has a pointer to that `CompactStorage`.~
+- Prepare the `RuntimeState` so that it contains the parameters in the correct format.
 - Done!
 
 ## Delete Query
